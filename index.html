@@ -319,7 +319,7 @@
       <div class="result-scene" id="result-scene">
         <div class="heart-burst">💘</div>
         <h2>You're officially in the pool!</h2>
-        <p class="welcome-copy" style="margin-top:10px;">We'll only slide into your inbox if there's a real, mutual match — quietly, and only with your OK. Fingers crossed 🤞</p>
+        <p class="welcome-copy" style="margin-top:10px;">We'll only use your Instagram to connect you if there's a real, mutual match — quietly, and only then. Fingers crossed 🤞</p>
         <div class="tagline-card">
           <div class="label">🔮 Your matchmaking type is...</div>
           <div class="tag" id="tagline-text">The Thoughtful Wildcard</div>
@@ -335,12 +335,12 @@
 
 <script>
 /* =========================================================
-   CONFIG — paste your Google Apps Script Web App URL here.
-   See setup instructions at the bottom of this file (or ask
-   Claude to walk you through it) for how to create this.
+   CONFIG — this points at your Cloudflare Worker, NOT at
+   Google directly. There is NO secret in this file on purpose:
+   the secret lives inside the Worker, where visitors can't see
+   it. Paste your deployed Worker URL below (see the setup guide).
    ========================================================= */
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbye-3oxoPTIXa0FkS2gb6FngzrtTuke0_k55NeMQbnYdWqU2JwRwSJOQgz-gkEWK9yf9w/exec";
-const SHARED_SECRET = "imfree@1234567890";
+const WORKER_URL = "https://colleague-connect.bfree9422.workers.dev";
 
 /* ---------------- Data model ---------------- */
 const answers = {
@@ -630,7 +630,7 @@ function buildIdentityForm(){
     <div class="field">
       <label>Instagram ID</label>
       <input type="text" id="in-instagram" placeholder="@yourhandle" value="${answers.instagram}">
-      <div class="hint">👀 Just so we can confirm it's really you if a match happens.</div>
+      <div class="hint">👀 Only used to connect you if there's a mutual match.</div>
     </div>
     <div class="field">
       <label>Department / team</label>
@@ -803,8 +803,9 @@ function finishAndSubmit(){
   const statusDot = document.getElementById('status-dot');
   const statusText = document.getElementById('status-text');
 
+  // NOTE: no secret here — the Worker holds it. Instagram is collected
+  // so matches can be connected; keep the Sheet's sharing Restricted.
   const payload = {
-    secret: SHARED_SECRET,
     timestamp: new Date().toISOString(),
     name: answers.name,
     instagram: answers.instagram,
@@ -821,21 +822,28 @@ function finishAndSubmit(){
     tagline: generateTagline()
   };
 
-  if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.indexOf("PASTE_YOUR") === 0) {
+  if (!WORKER_URL || WORKER_URL.indexOf("PASTE_YOUR") === 0) {
     statusDot.className = 'dot';
-    statusText.textContent = "Google Sheet not connected yet — see setup instructions.";
-    console.log("Submission payload (Sheet not connected):", payload);
+    statusText.textContent = "Not connected yet — see setup instructions.";
+    console.log("Submission payload (Worker not connected):", payload);
     return;
   }
 
-  fetch(GOOGLE_SCRIPT_URL, {
+  fetch(WORKER_URL, {
     method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
-  }).then(()=>{
-    statusDot.className = 'dot ok';
-    statusText.textContent = "Saved! Cupid has your file 🗂️💘";
+  }).then(async (res)=>{
+    if (res.ok) {
+      statusDot.className = 'dot ok';
+      statusText.textContent = "Saved! Cupid has your file 🗂️💘";
+    } else if (res.status === 429) {
+      statusDot.className = 'dot';
+      statusText.textContent = "Whoa, slow down a sec — try again in a moment.";
+    } else {
+      statusDot.className = 'dot';
+      statusText.textContent = "Hmm, that didn't save — mind trying again?";
+    }
   }).catch(()=>{
     statusDot.className = 'dot';
     statusText.textContent = "Hmm, that didn't save — mind trying again?";
