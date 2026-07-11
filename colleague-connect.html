@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colleague Connect — Find Your Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF6F0;
+    --card:#FFFFFF;
+    --ink:#2B1420;
+    --muted:#8A6A72;
+    --rose:#C81D5B;
+    --rose-dark:#8F1140;
+    --gold:#D4A24C;
+    --blush:#FFE1EC;
+    --blush-2:#FFCFE0;
+    --line:#F0DCE2;
+    --shadow: 0 20px 50px -20px rgba(143,17,64,0.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 8%, rgba(212,162,76,0.10), transparent 40%),
+      radial-gradient(circle at 90% 85%, rgba(200,29,89,0.08), transparent 45%),
+      var(--bg);
+    font-family:'Outfit', sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* ---------- Floating background hearts ---------- */
+  .floaty-hearts{
+    position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0;
+  }
+  .floaty-hearts span{
+    position:absolute; bottom:-10%; opacity:.35; will-change:transform;
+    animation-name:drift-up; animation-timing-function:ease-in; animation-iteration-count:infinite;
+  }
+  @keyframes drift-up{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity:.4; }
+    90%{ opacity:.3; }
+    100%{ transform:translateY(-115vh) translateX(var(--sway,20px)) rotate(25deg); opacity:0; }
+  }
+  .stage{ position:relative; z-index:1; }
+  h1,h2,h3{font-family:'Playfair Display', serif; margin:0;}
+  .stage{
+    width:100%;
+    max-width:560px;
+    position:relative;
+  }
+  .letter{
+    background:var(--card);
+    border-radius:22px;
+    box-shadow:var(--shadow);
+    padding:44px 40px 36px;
+    position:relative;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .letter::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:6px;
+    background:linear-gradient(90deg, var(--gold), var(--rose) 45%, var(--rose-dark));
+  }
+  /* ---------- Progress ---------- */
+  .progress-wrap{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:28px;
+  }
+  .progress-track{
+    flex:1; height:6px; border-radius:99px; background:var(--blush); overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; border-radius:99px;
+    background:linear-gradient(90deg, var(--rose), var(--gold));
+    transition:width .5s cubic-bezier(.65,0,.35,1);
+    width:0%;
+    position:relative;
+  }
+  .progress-fill::after{
+    content:"💗";
+    position:absolute; right:-9px; top:50%; transform:translateY(-50%);
+    font-size:14px;
+    animation:bob 1.2s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{ transform:translateY(-50%) scale(1); }
+    50%{ transform:translateY(-60%) scale(1.15); }
+  }
+  .progress-label{
+    font-size:12px; color:var(--muted); white-space:nowrap; letter-spacing:.04em;
+  }
+  /* ---------- Welcome (envelope) ---------- */
+  .envelope-scene{ text-align:center; padding:20px 4px 4px; }
+  .envelope{
+    width:220px; height:150px; margin:0 auto 30px; position:relative;
+    filter:drop-shadow(0 18px 30px rgba(143,17,64,.25));
+    animation:sway 3.2s ease-in-out infinite;
+  }
+  .envelope.open{ animation:none; }
+  @keyframes sway{
+    0%,100%{ transform:rotate(-2deg) translateY(0); }
+    50%{ transform:rotate(2deg) translateY(-4px); }
+  }
+  .envelope-body{
+    position:absolute; inset:0; background:linear-gradient(160deg,#fff,#FFEDF3);
+    border-radius:10px; border:1px solid var(--line);
+  }
+  .envelope-flap{
+    position:absolute; top:0; left:0; right:0; height:0;
+    border-left:110px solid transparent;
+    border-right:110px solid transparent;
+    border-top:78px solid var(--blush-2);
+    transform-origin:top;
+    transition:transform .7s cubic-bezier(.65,0,.35,1);
+    z-index:3;
+  }
+  .envelope.open .envelope-flap{ transform:rotateX(180deg); }
+  .seal{
+    position:absolute; top:58px; left:50%; transform:translate(-50%,0);
+    width:54px; height:54px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #E5457F, var(--rose-dark));
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:22px; z-index:4; box-shadow:0 6px 14px rgba(143,17,64,.4);
+    transition:opacity .3s ease, transform .3s ease;
+    animation:heartbeat 1.4s ease-in-out infinite;
+  }
+  @keyframes heartbeat{
+    0%,100%{ transform:translate(-50%,0) scale(1); }
+    25%{ transform:translate(-50%,0) scale(1.12); }
+    40%{ transform:translate(-50%,0) scale(1); }
+  }
+  .envelope.open .seal{ opacity:0; transform:translate(-50%,0) scale(.4); animation:none; }
+  .eyebrow{
+    text-transform:uppercase; letter-spacing:.18em; font-size:12px;
+    color:var(--rose); font-weight:600; margin-bottom:10px;
+  }
+  .welcome-title{ font-size:32px; line-height:1.15; margin-bottom:14px; }
+  .welcome-copy{ color:var(--muted); font-size:15.5px; line-height:1.6; max-width:420px; margin:0 auto 28px; }
+  .rules{
+    text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; margin:0 auto 28px; max-width:440px; font-size:13.5px; color:var(--muted); line-height:1.7;
+  }
+  .rules b{ color:var(--ink); }
+  /* ---------- Buttons ---------- */
+  .btn{
+    appearance:none; border:none; cursor:pointer;
+    font-family:'Outfit', sans-serif; font-weight:600; font-size:15px;
+    padding:14px 30px; border-radius:99px; letter-spacing:.01em;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn-primary{
+    background:linear-gradient(120deg, var(--rose), var(--rose-dark));
+    color:#fff; box-shadow:0 12px 24px -10px rgba(200,29,89,.55);
+  }
+  .btn-primary:hover{ transform:translateY(-2px) rotate(-1deg) scale(1.03); box-shadow:0 16px 28px -10px rgba(200,29,89,.6); }
+  .btn-primary:active{ transform:translateY(0) scale(.96); }
+  .btn-primary:disabled{ opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn-ghost{
+    background:transparent; color:var(--muted); border:1px solid var(--line);
+  }
+  .btn-ghost:hover{ color:var(--ink); border-color:var(--rose); transform:translateY(-1px) rotate(1deg); }
+  .btn-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:30px; }
+  /* ---------- Form elements ---------- */
+  .field{ margin-bottom:20px; }
+  .field label{
+    display:block; font-size:12.5px; font-weight:600; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--rose-dark); margin-bottom:8px;
+  }
+  .hint{ font-size:12px; color:var(--muted); margin-top:6px; }
+  input[type=text], input[type=email]{
+    width:100%; padding:13px 15px; border-radius:12px; border:1.5px solid var(--line);
+    font-family:'Outfit', sans-serif; font-size:15px; color:var(--ink); background:var(--bg);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  input:focus, textarea:focus{ outline:none; border-color:var(--rose); background:#fff; }
+  textarea{
+    width:100%; padding:13px 15px; border-radius:12px; border:1.5px solid var(--line);
+    font-family:'Outfit', sans-serif; font-size:15px; color:var(--ink); background:var(--bg);
+    resize:vertical; min-height:70px;
+  }
+  .pill-group{ display:flex; flex-wrap:wrap; gap:10px; }
+  .pill{
+    padding:11px 18px; border-radius:99px; border:1.5px solid var(--line);
+    background:var(--bg); font-size:14px; cursor:pointer; color:var(--ink);
+    transition:all .15s ease; user-select:none;
+  }
+  .pill:hover{ border-color:var(--rose); transform:translateY(-2px) scale(1.04); }
+  .pill.selected{
+    background:linear-gradient(120deg, var(--rose), var(--rose-dark));
+    color:#fff; border-color:transparent;
+    box-shadow:0 8px 16px -6px rgba(200,29,89,.5);
+    animation:pill-pop .35s cubic-bezier(.36,1.6,.4,1);
+  }
+  @keyframes pill-pop{
+    0%{ transform:scale(.85); }
+    55%{ transform:scale(1.12); }
+    100%{ transform:scale(1); }
+  }
+  .pill-group.stacked{ flex-direction:column; }
+  .pill-group.stacked .pill{ text-align:left; }
+  .question-tag{ font-size:12px; color:var(--gold); font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-bottom:8px; }
+  .question-title{ font-size:23px; margin-bottom:14px; line-height:1.3; }
+  /* ---------- Cupid mascot quip ---------- */
+  .cupid-quip{
+    display:flex; align-items:flex-start; gap:8px;
+    background:var(--blush); border:1px solid var(--blush-2); border-radius:14px;
+    padding:10px 14px; margin-bottom:20px; font-size:13.5px; color:var(--rose-dark);
+    animation:quip-in .3s ease;
+  }
+  .cupid-quip .cupid-face{ font-size:16px; flex-shrink:0; animation:wobble 2.4s ease-in-out infinite; }
+  @keyframes quip-in{ from{ opacity:0; transform:translateY(-6px); } to{ opacity:1; transform:translateY(0); } }
+  @keyframes wobble{ 0%,100%{ transform:rotate(0deg); } 25%{ transform:rotate(-8deg); } 75%{ transform:rotate(8deg); } }
+  /* ---------- Loading / shuffle screen ---------- */
+  .loading-scene{ text-align:center; padding:50px 0 40px; }
+  .loading-emoji{ font-size:56px; display:inline-block; animation:spin-wobble 1.1s ease-in-out infinite; }
+  @keyframes spin-wobble{
+    0%,100%{ transform:rotate(-10deg) scale(1); }
+    50%{ transform:rotate(10deg) scale(1.1); }
+  }
+  .loading-text{ margin-top:20px; color:var(--muted); font-size:15px; min-height:20px; }
+  .loading-dots span{ animation:blink 1.4s infinite; }
+  .loading-dots span:nth-child(2){ animation-delay:.2s; }
+  .loading-dots span:nth-child(3){ animation-delay:.4s; }
+  .error-msg{
+    background:#FFF0F0; border:1px solid #F3C9CE; color:#A32C3B;
+    padding:10px 14px; border-radius:10px; font-size:13px; margin-bottom:16px; display:none;
+  }
+  .error-msg.show{ display:block; }
+  /* ---------- Results ---------- */
+  .result-scene{ text-align:center; padding:8px 0 0; }
+  .heart-burst{ font-size:50px; margin-bottom:6px; animation:pop .6s cubic-bezier(.36,1.4,.64,1); }
+  @keyframes pop{ 0%{transform:scale(0);} 60%{transform:scale(1.15);} 100%{transform:scale(1);} }
+  .tagline-card{
+    background:linear-gradient(135deg, var(--blush), #fff);
+    border:1px solid var(--blush-2); border-radius:16px; padding:22px 20px; margin:22px 0;
+  }
+  .tagline-card .label{ font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--rose); font-weight:700; margin-bottom:6px;}
+  .tagline-card .tag{ font-family:'Playfair Display', serif; font-size:24px; font-style:italic; color:var(--rose-dark); }
+  .status-line{ font-size:13px; color:var(--muted); margin-top:18px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:#B7B7B7; }
+  .dot.ok{ background:#3FA65C; }
+  .dot.pending{ background:var(--gold); animation:blink 1s infinite; }
+  @keyframes blink{ 50%{opacity:.3;} }
+  .footnote{ font-size:11.5px; color:var(--muted); margin-top:26px; opacity:.8; }
+  @media (max-width:480px){
+    .letter{ padding:32px 22px 28px; }
+    .welcome-title{ font-size:26px; }
+    .question-title{ font-size:20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="letter" id="letter">
+
+    <!-- SCREEN: WELCOME -->
+    <div id="screen-welcome">
+      <div class="envelope-scene">
+        <div class="envelope" id="envelope">
+          <div class="envelope-body"></div>
+          <div class="seal">♥</div>
+          <div class="envelope-flap"></div>
+        </div>
+        <div class="eyebrow">💌 Cupid clocked in today</div>
+        <h1 class="welcome-title">Somebody at this company<br>might be your person.</h1>
+        <p class="welcome-copy">Colleague Connect is a private, opt-in way for single coworkers to meet. Answer a few nosy questions, play a quick round of "what do you actually want," and let the algorithm play matchmaker.</p>
+        <div class="rules">
+          <b>The fine print (we kept it short) 🤝</b><br>
+          • Your answers stay private — never posted publicly.<br>
+          • You choose if/when your identity is shared with a match.<br>
+          • Both sides must say yes before any contact happens.<br>
+          • Be honest about your age, intentions, and what you want.<br>
+          • Compatibility &gt; quantity. Good things take one (1) quiz.
+        </div>
+        <button class="btn btn-primary" id="btn-open">💘 Open the envelope</button>
+      </div>
+    </div>
+
+    <!-- SCREEN: LOADING / SHUFFLE -->
+    <div id="screen-loading" style="display:none;">
+      <div class="loading-scene">
+        <div class="loading-emoji">💘</div>
+        <div class="loading-text" id="loading-text">Shuffling the breakroom gossip<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span></div>
+      </div>
+    </div>
+
+    <!-- SCREEN: QUIZ (dynamic) -->
+    <div id="screen-quiz" style="display:none;">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-label" id="progress-label">Step 1</div>
+      </div>
+      <div class="error-msg" id="error-msg">Just need this one before we continue 💌</div>
+      <div id="question-host"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="btn-back">← Back</button>
+        <button class="btn btn-primary" id="btn-next">Continue ✨</button>
+      </div>
+    </div>
+
+    <!-- SCREEN: SUBMITTING / RESULT -->
+    <div id="screen-result" style="display:none;">
+      <div class="result-scene" id="result-scene">
+        <div class="heart-burst">💘</div>
+        <h2>You're officially in the pool!</h2>
+        <p class="welcome-copy" style="margin-top:10px;">We'll only slide into your inbox if there's a real, mutual match — quietly, and only with your OK. Fingers crossed 🤞</p>
+        <div class="tagline-card">
+          <div class="label">🔮 Your matchmaking type is...</div>
+          <div class="tag" id="tagline-text">The Thoughtful Wildcard</div>
+        </div>
+        <div class="status-line"><span class="dot pending" id="status-dot"></span><span id="status-text">Sprinkling your answers into the spreadsheet…</span></div>
+        <div class="footnote">Colleague Connect · your info is only visible to the people running this program.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="floaty-hearts" id="floaty-hearts"></div>
+
+<script>
+/* =========================================================
+   CONFIG — paste your Google Apps Script Web App URL here.
+   See setup instructions at the bottom of this file (or ask
+   Claude to walk you through it) for how to create this.
+   ========================================================= */
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbye-3oxoPTIXa0FkS2gb6FngzrtTuke0_k55NeMQbnYdWqU2JwRwSJOQgz-gkEWK9yf9w/exec";
+const SHARED_SECRET = "imfree@1234567890";
+
+/* ---------------- Data model ---------------- */
+const answers = {
+  name:"", instagram:"", department:"",
+  age:"", gender:"", interestedIn:"",
+  crossDept:"", relationshipType:"", attractQuality:"",
+  firstDate:"", greenFlag:"", redFlag:""
+};
+
+const questions = [
+  {
+    id:"identity",
+    tag:"Step 1 · The basics",
+    title:"Let's start with you.",
+    render:true,
+    custom:"identity"
+  },
+  {
+    id:"crossDept",
+    tag:"Step 2",
+    title:"Would you date someone from a different department or team?",
+    field:"crossDept",
+    options:["Yes","No","Maybe","Depends on the person"]
+  },
+  {
+    id:"relationshipType",
+    tag:"Step 3",
+    title:"What kind of relationship are you actually looking for?",
+    field:"relationshipType",
+    stacked:true,
+    options:["Long-term relationship","Serious dating","Short-term dating","Casual dating","Friends first, let's see where it goes","I honestly don't know, let's figure it out"]
+  },
+  {
+    id:"attractQuality",
+    tag:"Step 4",
+    title:"Which quality attracts you the most?",
+    field:"attractQuality",
+    options:["Kindness","Humor","Ambition","Intelligence","Confidence","Looks","Loyalty","Emotional maturity","Not important"]
+  },
+  {
+    id:"firstDate",
+    tag:"Step 5",
+    title:"Pick your ideal first date.",
+    field:"firstDate",
+    options:["Coffee","Dinner","Long walk","Movie","Gaming together","Arcade / bowling","Anything, as long as the vibe is good","Not important"]
+  },
+  {
+    id:"flags",
+    tag:"Step 6 · Last one",
+    title:"One green flag and one red flag about you.",
+    custom:"flags"
+  }
+];
+
+let step = 0; // 0 = identity screen shown inside quiz flow
+
+/* ---------------- Cupid's reactive quips ---------------- */
+const QUIPS = {
+  identity: { default: "The more honest you are, the better I can work my magic. 🪄" },
+  crossDept: {
+    default: "No wrong answer, I'm just curious.",
+    options: {
+      "Yes": "Bold. Love has no org chart.",
+      "No": "Fair enough — keeping it in the lane.",
+      "Maybe": "Playing the field, I see.",
+      "Depends on the person": "The diplomat's answer. Respected."
+    }
+  },
+  relationshipType: {
+    default: "Take your time, this one matters.",
+    options: {
+      "Long-term relationship": "Someone's ready to add a plus-one to the holiday party.",
+      "Serious dating": "Down to business. Love that for you.",
+      "Short-term dating": "Keeping it light. Noted.",
+      "Casual dating": "No pressure, no problem.",
+      "Friends first, let's see where it goes": "A slow burn. I respect the patience.",
+      "I honestly don't know, let's figure it out": "Honestly? Same, bestie."
+    }
+  },
+  attractQuality: {
+    default: "Choose wisely, I'm taking notes.",
+    options: {
+      "Kindness": "A softie. We love that in a match.",
+      "Humor": "Better bring your best material, then.",
+      "Ambition": "Someone's climbing the ladder — literally and figuratively.",
+      "Intelligence": "Big brain energy incoming.",
+      "Confidence": "Confidence is contagious. Noted.",
+      "Looks": "No shame in the aesthetic game.",
+      "Loyalty": "A ride-or-die kind of person. Solid pick.",
+      "Emotional maturity": "An old soul. Respect.",
+      "Not important": "Open-minded. Love the flexibility."
+    }
+  },
+  firstDate: {
+    default: "Picture it. Set the scene.",
+    options: {
+      "Coffee": "Low stakes, high potential. Classic.",
+      "Dinner": "Never fails. A tried-and-true opener.",
+      "Long walk": "Romantic and free. Efficient, too.",
+      "Movie": "Bold — talking during previews is the real test.",
+      "Gaming together": "A true test of patience and reflexes.",
+      "Arcade / bowling": "Competitive energy detected. 👀",
+      "Anything, as long as the vibe is good": "Vibes-based decision making. Respected.",
+      "Not important": "Zero pickiness. Refreshing, honestly."
+    }
+  },
+  flags: { default: "This is the juicy part. Don't hold back. 👀" }
+};
+
+function getQuip(step){
+  const q = questions[step];
+  const key = q.custom || q.id;
+  const bank = QUIPS[key];
+  if (!bank) return null;
+  const val = q.field ? answers[q.field] : null;
+  return (val && bank.options && bank.options[val]) || bank.default;
+}
+
+function updateQuip(step){
+  const el = document.getElementById('cupid-quip-text');
+  if (!el) return;
+  el.parentElement.style.animation = 'none';
+  void el.parentElement.offsetWidth; // restart animation
+  el.parentElement.style.animation = 'quip-in .3s ease';
+  el.textContent = getQuip(step);
+}
+
+/* ---------------- Screen refs ---------------- */
+const screenWelcome = document.getElementById('screen-welcome');
+const screenLoading = document.getElementById('screen-loading');
+const screenQuiz = document.getElementById('screen-quiz');
+const screenResult = document.getElementById('screen-result');
+const envelope = document.getElementById('envelope');
+const questionHost = document.getElementById('question-host');
+const progressFill = document.getElementById('progress-fill');
+const progressLabel = document.getElementById('progress-label');
+const errorMsg = document.getElementById('error-msg');
+const btnNext = document.getElementById('btn-next');
+const btnBack = document.getElementById('btn-back');
+
+/* ---------------- Ambient floating hearts ---------------- */
+(function spawnFloatyHearts(){
+  const host = document.getElementById('floaty-hearts');
+  const glyphs = ['💗','💕','💓','✨','💖'];
+  const count = 14;
+  for (let i = 0; i < count; i++){
+    const el = document.createElement('span');
+    el.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+    const size = 12 + Math.random()*16;
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.fontSize = size + 'px';
+    el.style.setProperty('--sway', (Math.random()*60 - 30) + 'px');
+    el.style.animationDuration = (10 + Math.random()*10) + 's';
+    el.style.animationDelay = (Math.random()*14) + 's';
+    host.appendChild(el);
+  }
+})();
+
+/* ---------------- Confetti-style heart burst ---------------- */
+function heartBurst(target, count = 18, minDist = 90, maxDist = 140){
+  const glyphs = ['💖','💕','🎉','✨','💘','🩷'];
+  const rect = target.getBoundingClientRect();
+  const originX = rect.left + rect.width/2;
+  const originY = rect.top + rect.height/2;
+  for (let i = 0; i < count; i++){
+    const el = document.createElement('span');
+    el.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+    el.style.position = 'fixed';
+    el.style.left = originX + 'px';
+    el.style.top = originY + 'px';
+    el.style.fontSize = (14 + Math.random()*14) + 'px';
+    el.style.pointerEvents = 'none';
+    el.style.zIndex = 999;
+    el.style.transition = 'transform 1s cubic-bezier(.2,.7,.3,1), opacity 1s ease';
+    document.body.appendChild(el);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = minDist + Math.random()*(maxDist-minDist);
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist - 60;
+    requestAnimationFrame(()=>{
+      el.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.random()*360}deg) scale(1.2)`;
+      el.style.opacity = '0';
+    });
+    setTimeout(()=> el.remove(), 1050);
+  }
+}
+
+/* ---------------- Click-anywhere heart sparkle ---------------- */
+document.addEventListener('click', (e)=>{
+  if (e.target.closest('.pill') || e.target.closest('.btn')) return; // those already have their own effect
+  const glyphs = ['💗','✨','💕'];
+  const el = document.createElement('span');
+  el.textContent = glyphs[Math.floor(Math.random()*glyphs.length)];
+  el.style.position = 'fixed';
+  el.style.left = e.clientX + 'px';
+  el.style.top = e.clientY + 'px';
+  el.style.fontSize = '16px';
+  el.style.pointerEvents = 'none';
+  el.style.zIndex = 999;
+  el.style.transition = 'transform .8s ease-out, opacity .8s ease-out';
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>{
+    el.style.transform = 'translateY(-40px) scale(1.4)';
+    el.style.opacity = '0';
+  });
+  setTimeout(()=> el.remove(), 820);
+});
+
+/* ---------------- Loading / shuffle phrases ---------------- */
+const shufflePhrases = [
+  "Shuffling the breakroom gossip",
+  "Consulting the office group chat",
+  "Aligning your zodiac with HR policy",
+  "Politely ignoring past group projects",
+  "Cross-checking coffee order compatibility",
+  "Warming up the compatibility algorithm"
+];
+let shuffleTimer = null;
+function runLoadingScreen(){
+  screenWelcome.style.display = 'none';
+  screenLoading.style.display = 'block';
+  const loadingText = document.getElementById('loading-text');
+  let i = 0;
+  shuffleTimer = setInterval(()=>{
+    i = (i + 1) % shufflePhrases.length;
+    loadingText.innerHTML = shufflePhrases[i] + '<span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>';
+  }, 480);
+  setTimeout(()=>{
+    clearInterval(shuffleTimer);
+    screenLoading.style.display = 'none';
+    screenQuiz.style.display = 'block';
+    renderStep();
+  }, 1700);
+}
+
+document.getElementById('btn-open').addEventListener('click', (e) => {
+  envelope.classList.add('open');
+  heartBurst(e.currentTarget, 10, 60, 100);
+  setTimeout(runLoadingScreen, 550);
+});
+
+btnNext.addEventListener('click', handleNext);
+btnBack.addEventListener('click', () => {
+  if (step > 0) { step--; renderStep(); }
+});
+
+function renderStep(){
+  errorMsg.classList.remove('show');
+  const total = questions.length;
+  progressFill.style.width = ((step) / (total)) * 100 + '%';
+  progressLabel.textContent = `Step ${step+1} of ${total}`;
+  btnBack.style.visibility = step === 0 ? 'hidden' : 'visible';
+  btnNext.textContent = step === total - 1 ? "Submit & find my match" : "Continue";
+
+  const q = questions[step];
+  questionHost.innerHTML = '';
+
+  const tagEl = document.createElement('div');
+  tagEl.className = 'question-tag';
+  tagEl.textContent = q.tag;
+  const titleEl = document.createElement('div');
+  titleEl.className = 'question-title';
+  titleEl.textContent = q.title;
+  const quipEl = document.createElement('div');
+  quipEl.className = 'cupid-quip';
+  quipEl.innerHTML = `<span class="cupid-face">💘</span><span id="cupid-quip-text">${getQuip(step)}</span>`;
+  questionHost.appendChild(tagEl);
+  questionHost.appendChild(titleEl);
+  questionHost.appendChild(quipEl);
+
+  if (q.custom === 'identity') {
+    questionHost.appendChild(buildIdentityForm());
+  } else if (q.custom === 'flags') {
+    questionHost.appendChild(buildFlagsForm());
+  } else {
+    questionHost.appendChild(buildPillGroup(q));
+  }
+}
+
+function buildIdentityForm(){
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="field">
+      <label>Your name</label>
+      <input type="text" id="in-name" placeholder="First and last name" value="${answers.name}">
+    </div>
+    <div class="field">
+      <label>Instagram ID</label>
+      <input type="text" id="in-instagram" placeholder="@yourhandle" value="${answers.instagram}">
+      <div class="hint">👀 Just so we can confirm it's really you if a match happens.</div>
+    </div>
+    <div class="field">
+      <label>Department / team</label>
+      <input type="text" id="in-dept" placeholder="e.g. Marketing, Engineering" value="${answers.department}">
+    </div>
+    <div class="field">
+      <label>Age range</label>
+      <div class="pill-group" data-field="age">
+        ${["18-21","22-25","26-30","30+"].map(o=>pillHtml(o, answers.age)).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Gender</label>
+      <div class="pill-group" data-field="gender">
+        ${["Male","Female"].map(o=>pillHtml(o, answers.gender)).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label>Who are you interested in?</label>
+      <div class="pill-group" data-field="interestedIn">
+        ${["Men","Women","Both","Open to all"].map(o=>pillHtml(o, answers.interestedIn)).join('')}
+      </div>
+    </div>
+  `;
+  wrap.querySelectorAll('input').forEach(el=>{
+    el.addEventListener('input', e=>{
+      const map = {'in-name':'name','in-instagram':'instagram','in-dept':'department'};
+      answers[map[e.target.id]] = e.target.value;
+    });
+  });
+  wrap.querySelectorAll('.pill-group').forEach(group=>{
+    group.querySelectorAll('.pill').forEach(pill=>{
+      pill.addEventListener('click', ()=>{
+        const field = group.dataset.field;
+        answers[field] = pill.dataset.value;
+        group.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+        pill.classList.add('selected');
+        heartBurst(pill, 6, 30, 60);
+      });
+    });
+  });
+  return wrap;
+}
+
+function buildFlagsForm(){
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="field">
+      <label>One green flag about you 🟢</label>
+      <textarea id="in-green" placeholder="I always...">${answers.greenFlag}</textarea>
+    </div>
+    <div class="field">
+      <label>One red flag about you 🚩</label>
+      <textarea id="in-red" placeholder="Fair warning...">${answers.redFlag}</textarea>
+    </div>
+  `;
+  wrap.querySelector('#in-green').addEventListener('input', e=>answers.greenFlag = e.target.value);
+  wrap.querySelector('#in-red').addEventListener('input', e=>answers.redFlag = e.target.value);
+  return wrap;
+}
+
+function pillHtml(option, currentVal){
+  const selected = currentVal === option ? 'selected' : '';
+  return `<div class="pill ${selected}" data-value="${option}">${option}</div>`;
+}
+
+function buildPillGroup(q){
+  const group = document.createElement('div');
+  group.className = 'pill-group' + (q.stacked ? ' stacked' : '');
+  group.dataset.field = q.field;
+  group.innerHTML = q.options.map(o=>pillHtml(o, answers[q.field])).join('');
+  group.querySelectorAll('.pill').forEach(pill=>{
+    pill.addEventListener('click', ()=>{
+      answers[q.field] = pill.dataset.value;
+      group.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+      pill.classList.add('selected');
+      updateQuip(step);
+      heartBurst(pill, 8, 40, 80);
+    });
+  });
+  return group;
+}
+
+function showError(msg){
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+}
+
+function validateStep(){
+  const q = questions[step];
+  if (q.custom === 'identity') {
+    if (!answers.name.trim()) return "Psst — what should we call you? 👋";
+    if (!answers.instagram.trim()) return "Drop your Instagram so Cupid can find you 💌";
+    if (!answers.department.trim()) return "Which team are you repping?";
+    if (!answers.age) return "Pick an age range — no judgment here.";
+    if (!answers.gender) return "Pick one to continue.";
+    if (!answers.interestedIn) return "Who are you hoping to meet?";
+    return null;
+  }
+  if (q.custom === 'flags') {
+    if (!answers.greenFlag.trim() || !answers.redFlag.trim()) return "Give us one green flag AND one red flag — full honesty only 😉";
+    return null;
+  }
+  if (!answers[q.field]) return "Tap an option to keep going ✨";
+  return null;
+}
+
+function handleNext(){
+  const err = validateStep();
+  if (err) { showError(err); return; }
+  if (step < questions.length - 1) {
+    step++;
+    renderStep();
+  } else {
+    finishAndSubmit();
+  }
+}
+
+/* ---------------- Tagline generator ---------------- */
+const ALL_TAGLINES = [
+  "The Gentle Heart","The Comedian's Crush","The Ambitious Romantic","The Deep Thinker",
+  "The Bold One","The Aesthete","The Ride-or-Die","The Old Soul","The Open Book","The Thoughtful Wildcard"
+];
+
+function generateTagline(){
+  const q = answers.attractQuality;
+  const r = answers.relationshipType;
+  const map = {
+    "Kindness":"The Gentle Heart",
+    "Humor":"The Comedian's Crush",
+    "Ambition":"The Ambitious Romantic",
+    "Intelligence":"The Deep Thinker",
+    "Confidence":"The Bold One",
+    "Looks":"The Aesthete",
+    "Loyalty":"The Ride-or-Die",
+    "Emotional maturity":"The Old Soul",
+    "Not important":"The Open Book"
+  };
+  let base = map[q] || "The Thoughtful Wildcard";
+  if (r === "Casual dating" || r === "Short-term dating") base = "Free-Spirited " + base.replace("The ","");
+  if (r === "Friends first, let's see where it goes") base = base + " (Friends-First Edition)";
+  return base;
+}
+
+function revealTaglineSlot(finalTag){
+  const el = document.getElementById('tagline-text');
+  let ticks = 0;
+  const maxTicks = 14;
+  const spin = setInterval(()=>{
+    ticks++;
+    el.textContent = ALL_TAGLINES[Math.floor(Math.random()*ALL_TAGLINES.length)];
+    if (ticks >= maxTicks){
+      clearInterval(spin);
+      el.textContent = finalTag;
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = 'pill-pop .45s cubic-bezier(.36,1.6,.4,1)';
+    }
+  }, 90);
+}
+
+/* ---------------- Submit ---------------- */
+function finishAndSubmit(){
+  heartBurst(btnNext);
+  screenQuiz.style.display = 'none';
+  screenResult.style.display = 'block';
+  revealTaglineSlot(generateTagline());
+  setTimeout(()=> heartBurst(document.querySelector('.heart-burst')), 300);
+
+  const statusDot = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+
+  const payload = {
+    secret: SHARED_SECRET,
+    timestamp: new Date().toISOString(),
+    name: answers.name,
+    instagram: answers.instagram,
+    department: answers.department,
+    age: answers.age,
+    gender: answers.gender,
+    interestedIn: answers.interestedIn,
+    crossDept: answers.crossDept,
+    relationshipType: answers.relationshipType,
+    attractQuality: answers.attractQuality,
+    firstDate: answers.firstDate,
+    greenFlag: answers.greenFlag,
+    redFlag: answers.redFlag,
+    tagline: generateTagline()
+  };
+
+  if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.indexOf("PASTE_YOUR") === 0) {
+    statusDot.className = 'dot';
+    statusText.textContent = "Google Sheet not connected yet — see setup instructions.";
+    console.log("Submission payload (Sheet not connected):", payload);
+    return;
+  }
+
+  fetch(GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(payload)
+  }).then(()=>{
+    statusDot.className = 'dot ok';
+    statusText.textContent = "Saved! Cupid has your file 🗂️💘";
+  }).catch(()=>{
+    statusDot.className = 'dot';
+    statusText.textContent = "Hmm, that didn't save — mind trying again?";
+  });
+}
+</script>
+</body>
+</html>
